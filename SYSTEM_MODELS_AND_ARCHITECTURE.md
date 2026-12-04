@@ -6,7 +6,7 @@
   - Shaikhah Nayef Alajmi
   - Deemah Meshal Althaher
   - Renad Adil Alotaibi
-- **GitHub repository URL:** https://github.com/justshayo/Student-Study-Organizer
+- **GitHub repository URL:** [https://github.com/justshayo/Student-Study-Organizer](https://github.com/justshayo/Student-Study-Organizer)
 
 ---
 
@@ -50,30 +50,37 @@
 sequenceDiagram
     actor Instructor
     participant Web as Web Interface
-    participant Auth as Auth Service
+    participant Auth as Authentication & Access Control
     participant DeadlineSvc as Deadline Service
-    participant Repo as Course & Deadline Repository
+    participant Repo as Data Repository Layer
     participant DB as SQLite Database
 
     Instructor->>Web: submitCourseDeadline(courseId, title, dueDate, estHours)
     Web->>Auth: verifyInstructorSession()
-    Auth-->>Web: sessionValid(instructorId)
-    Web->>DeadlineSvc: publishDeadline(instructorId, courseId, title, dueDate, estHours)
-    DeadlineSvc->>Repo: getCourseAndEnrollments(courseId)
-    Repo->>DB: SELECT course, studentIds WHERE courseId = ?
-    DB-->>Repo: courseRecord, enrolledStudentIds
-    Repo-->>DeadlineSvc: courseData, enrolledStudentIds
 
-    alt Instructor owns course AND dueDate is in the future
-        loop For each studentId in enrolledStudentIds
-            DeadlineSvc->>Repo: createStudentTask(studentId, courseId, title, dueDate, estHours)
-            Repo->>DB: INSERT INTO tasks (...)
-            DB-->>Repo: taskId
+    alt Session invalid or not Instructor role
+        Auth-->>Web: accessDenied("Authentication required")
+        Web-->>Instructor: showError("Unauthorized: please log in with an instructor account")
+    else Valid Instructor session
+        Auth-->>Web: sessionValid(instructorId)
+        Web->>DeadlineSvc: publishDeadline(instructorId, courseId, title, dueDate, estHours)
+        DeadlineSvc->>Repo: getCourseAndEnrollments(courseId)
+        Repo->>DB: SELECT course, studentIds WHERE courseId = ?
+        DB-->>Repo: courseRecord, enrolledStudentIds
+        Repo-->>DeadlineSvc: courseData, enrolledStudentIds
+
+        alt Instructor owns course AND dueDate is in the future
+            loop For each studentId in enrolledStudentIds
+                DeadlineSvc->>Repo: createStudentTask(studentId, courseId, title, dueDate, estHours)
+                Repo->>DB: INSERT INTO tasks (...)
+                DB-->>Repo: taskId
+            end
+            Repo-->>DeadlineSvc: tasksCreatedCount
+            DeadlineSvc-->>Web: publishSuccess(tasksCreatedCount)
+            Web-->>Instructor: showConfirmation("Deadline published to enrolled students")
+        else Instructor does not own course OR past dueDate
+            DeadlineSvc-->>Web: publishRejected(errorMessage)
+            Web-->>Instructor: showError("Unable to publish: verify course ownership and future due date")
         end
-        Repo-->>DeadlineSvc: tasksCreatedCount
-        DeadlineSvc-->>Web: publishSuccess(tasksCreatedCount)
-        Web-->>Instructor: showConfirmation("Deadline published to enrolled students")
-    else Unauthorized instructor OR invalid/past dueDate
-        DeadlineSvc-->>Web: publishRejected(errorMessage)
-        Web-->>Instructor: showError("Unable to publish: verify course ownership and future due date")
     end
+```
