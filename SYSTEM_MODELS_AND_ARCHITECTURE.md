@@ -39,10 +39,93 @@
 
 ### Sequence Diagram 2: Workflow 2 – Complete Sessions and Review Progress
 
-<!-- TODO (Deemah): Add the Sequence Diagram for Workflow 2 (Student marks study sessions complete, logs actual time, and views the weekly progress summary, including an alt/error path). -->
+sequenceDiagram
+
+    actor Student
+
+    participant Web as Web Interface
+
+    participant Auth as Authentication & Access Control
+
+    participant Progress as Progress Tracking Service
+
+    participant Repo as Data Repository Layer
+
+    participant DB as SQLite Database
+
+    Student->>Web: Open weekly progress
+
+    Web->>Auth: verifyStudentSession()
+
+    alt Invalid session
+
+        Auth-->>Web: accessDenied()
+
+        Web-->>Student: Show authentication error
+
+    else Valid student session
+
+        Auth-->>Web: sessionValid(studentId)
+
+        Web->>Progress: getWeeklyProgress(studentId)
+
+        Progress->>Repo: getWeeklySessions(studentId)
+
+        Repo->>DB: SELECT sessions for student
+
+        DB-->>Repo: sessionRecords
+
+        Repo-->>Progress: sessions
+
+        Progress-->>Web: weeklySessions
+
+        Web-->>Student: Display scheduled sessions
+
+        Student->>Web: Select session and enter actualHours
+
+        Web->>Progress: completeSession(sessionId, actualHours)
+
+        Progress->>Repo: getSession(sessionId, studentId)
+
+        Repo->>DB: SELECT session
+
+        DB-->>Repo: sessionRecord
+
+        Repo-->>Progress: sessionData
+
+        alt Session missing, already completed, or invalid hours
+
+            Progress-->>Web: completionRejected(error)
+
+            Web-->>Student: Display error message
+
+        else Valid session and hours
+
+            Progress->>Repo: updateSession(sessionId, actualHours, Completed)
+
+            Repo->>DB: UPDATE study session
+
+            DB-->>Repo: updateSuccess
+
+            Progress->>Repo: calculateWeeklyProgress(studentId)
+
+            Repo->>DB: SELECT planned and actual hours
+
+            DB-->>Repo: progressData
+
+            Repo-->>Progress: weeklySummary
+
+            Progress-->>Web: completionSuccess(weeklySummary)
+
+            Web-->>Student: Display updated weekly progress
+
+        end
+
+    end
+
 
 **Explanation:**
-<!-- TODO (Deemah): Add a short paragraph explaining what the diagram shows, which workflow/requirements it represents, and any important assumptions. -->
+This sequence diagram illustrates Workflow 2, where a student completes scheduled study sessions and reviews weekly progress. First, the system verifies the student's authentication and retrieves the scheduled study sessions from the database. The student selects a session and enters the actual study hours. The Progress Tracking Service validates the session and the entered information. If the information is valid, the system updates the session status to Completed and records the actual study time. It then calculates the weekly progress by comparing planned study hours with actual study hours and displays the updated summary to the student. If the session is missing, already completed, or the entered hours are invalid, the system displays an appropriate error message. Unauthorized users are denied access.
 
 ### Sequence Diagram 3: Workflow 3 – Publish a Course Deadline
 
@@ -92,10 +175,77 @@ This sequence diagram illustrates **Workflow 3 (W3: Publish a course deadline)**
 
 ## 4. Class / Domain Model
 
-<!-- TODO (Deemah): Add the Class / Domain Model Mermaid diagram showing 6–10 domain entities (e.g., User, Student, Instructor, Course, Enrollment, Task, StudySession, StudyPlan), key attributes, relationships, and multiplicities (1, 0..1, 1..*). -->
+
+classDiagram
+    User <|-- Student
+    User <|-- Instructor
+
+    Student "1" -- "0..*" Enrollment
+    Course "1" -- "0..*" Enrollment
+    Instructor "1" -- "0..*" Course
+
+    Course "1" -- "0..*" Task
+    Student "1" -- "0..*" StudyPlan
+
+    StudyPlan "1" -- "0..*" StudySession
+    Task "1" -- "0..*" StudySession
+
+    class User {
+        +int userID
+        +string name
+        +string email
+        +string passwordHash
+        +string role
+    }
+
+    class Student {
+        +int studentID
+        +int dailyStudyHourLimit
+    }
+
+    class Instructor {
+        +int instructorID
+    }
+
+    class Course {
+        +int courseID
+        +string courseName
+        +string courseCode
+    }
+
+    class Enrollment {
+        +int enrollmentID
+        +date enrollmentDate
+    }
+
+    class Task {
+        +int taskID
+        +string title
+        +date dueDate
+        +float estimatedHours
+        +string priority
+        +string status
+    }
+
+    class StudyPlan {
+        +int planID
+        +date startDate
+        +date endDate
+        +int dailyHourLimit
+    }
+
+    class StudySession {
+        +int sessionID
+        +date sessionDate
+        +float plannedHours
+        +float actualHours
+        +string status
+        +datetime completedAt
+    }
+
 
 **Explanation:**
-<!-- TODO (Deemah): Add a short paragraph explaining what the diagram shows, which workflows/requirements it represents, and any important assumptions. -->
+The Class / Domain Model represents the main entities of the Student Study Organizer and their relationships. The User class contains common information shared by Students and Instructors. Students can enroll in multiple courses, while each course can have multiple enrolled students through the Enrollment class. Instructors can manage courses and publish academic tasks. Students can create study plans containing multiple study sessions, and each session can be associated with a task. This model supports the three main workflows of the system.
 
 ---
 
