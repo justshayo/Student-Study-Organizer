@@ -40,92 +40,61 @@
 ### Sequence Diagram 2: Workflow 2 – Complete Sessions and Review Progress
 
 sequenceDiagram
-
     actor Student
-
     participant Web as Web Interface
-
     participant Auth as Authentication & Access Control
-
     participant Progress as Progress Tracking Service
-
     participant Repo as Data Repository Layer
-
     participant DB as SQLite Database
-
     Student->>Web: Open weekly progress
-
     Web->>Auth: verifyStudentSession()
-
     alt Invalid session
-
         Auth-->>Web: accessDenied()
-
         Web-->>Student: Show authentication error
-
     else Valid student session
-
         Auth-->>Web: sessionValid(studentId)
-
         Web->>Progress: getWeeklyProgress(studentId)
-
         Progress->>Repo: getWeeklySessions(studentId)
-
         Repo->>DB: SELECT sessions for student
-
-        DB-->>Repo: sessionRecords
-
+       DB-->>Repo: sessionRecords
         Repo-->>Progress: sessions
-
         Progress-->>Web: weeklySessions
-
         Web-->>Student: Display scheduled sessions
-
         Student->>Web: Select session and enter actualHours
-
         Web->>Progress: completeSession(sessionId, actualHours)
-
         Progress->>Repo: getSession(sessionId, studentId)
-
         Repo->>DB: SELECT session
-
         DB-->>Repo: sessionRecord
-
         Repo-->>Progress: sessionData
-
         alt Session missing, already completed, or invalid hours
-
             Progress-->>Web: completionRejected(error)
-
             Web-->>Student: Display error message
-
         else Valid session and hours
-
             Progress->>Repo: updateSession(sessionId, actualHours, Completed)
-
             Repo->>DB: UPDATE study session
-
             DB-->>Repo: updateSuccess
-
             Progress->>Repo: calculateWeeklyProgress(studentId)
-
             Repo->>DB: SELECT planned and actual hours
-
             DB-->>Repo: progressData
-
             Repo-->>Progress: weeklySummary
-
             Progress-->>Web: completionSuccess(weeklySummary)
-
             Web-->>Student: Display updated weekly progress
-
         end
-
     end
 
 
 **Explanation:**
 This sequence diagram illustrates Workflow 2, where a student completes scheduled study sessions and reviews weekly progress. First, the system verifies the student's authentication and retrieves the scheduled study sessions from the database. The student selects a session and enters the actual study hours. The Progress Tracking Service validates the session and the entered information. If the information is valid, the system updates the session status to Completed and records the actual study time. It then calculates the weekly progress by comparing planned study hours with actual study hours and displays the updated summary to the student. If the session is missing, already completed, or the entered hours are invalid, the system displays an appropriate error message. Unauthorized users are denied access.
+
+Functional requirements covered:
+FR-05: Complete a study session and log actual study time.
+FR-08: View weekly progress summary.
+
+Alternative paths:
+Invalid authentication.
+Session does not exist.
+Session already completed.
+Invalid actual study hours.
 
 ### Sequence Diagram 3: Workflow 3 – Publish a Course Deadline
 
@@ -174,6 +143,34 @@ This sequence diagram illustrates **Workflow 3 (W3: Publish a course deadline)**
 ---
 
 ## 4. Class / Domain Model
+
+Class     Attributes
+User       userID, name, email,   passwordHash, role
+
+Student    studentID, dailyStudyHourLimit
+Instructor instructorID
+
+Course     courseID, courseName, courseCode
+
+Enrollment  enrollmentID, enrollmentDate
+
+Task        taskID, title, dueDate, estimatedHours, priority, status
+
+StudyPlan    planID, startDate, endDate, dailyHourLimit
+
+StudySession   sessionID, sessionDate, plannedHours, actualHours, status, completedAt
+
+Relationships and multiplicities:
+
+User → Student: Inheritance.
+User → Instructor: Inheritance.
+Student → Enrollment: One-to-Many (1 to 0..*).
+Course → Enrollment: One-to-Many (1 to 0..*).
+Instructor → Course: One-to-Many (1 to 0..*).
+Course → Task: One-to-Many (1 to 0..*).
+Student → StudyPlan: One-to-Many (1 to 0..*).
+StudyPlan → StudySession: One-to-Many (1 to 0..*).
+Task → StudySession: One-to-Many (1 to 0..*).
 
 
 classDiagram
