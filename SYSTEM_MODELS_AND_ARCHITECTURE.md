@@ -12,19 +12,64 @@
 
 ## 1. System Context Diagram
 
-<!-- TODO (Renad): Add the System Context Mermaid diagram showing Student Study Organizer as one central system, Student and Instructor actors, external services/authentication, and major information flows (no internal classes or components). -->
 
-**Explanation:**
-<!-- TODO (Renad): Add a short paragraph explaining what the diagram shows, which workflows/requirements it represents, and any important assumptions. -->
+```mermaid
+flowchart LR
+    Student[Student]
+    Instructor[Instructor]
+    System((Student Study Organizer))
+    Calendar[External Calendar Service]
+    Notification[Notification Service]
+
+    Student —>|Manage study tasks and sessions| System
+    System —>|Study plans and progress updates| Student
+
+    Instructor —>|Publish and update course deadlines| System
+    System —>|Deadline information| Instructor
+
+    System —>|Retrieve calendar events| Calendar
+    Calendar —>|Calendar events| System
+
+    System —>|Send reminders| Notification
+    Notification —>|Reminder notifications| Student
+```
+
+Explanation:
+The System Context Diagram shows the Student Study Organizer as one complete system and illustrates how external actors and services interact with it. Students use the system to manage their study tasks, organize study sessions, and view their progress. Instructors publish and update course deadlines. The system may also interact with an external calendar service to retrieve calendar events and a notification service to send reminders. The diagram focuses on the system boundary and external interactions without showing internal components.
+
 
 ---
 
 ## 2. Use-Case Diagram
 
-<!-- TODO (Renad): Add the Use-Case Mermaid diagram showing Student and Instructor actors, associations, and at least six goal-based use cases covering Workflows W1, W2, and W3. -->
+```mermaid
+flowchart LR
+    Student[Student]
+    Instructor[Instructor]
 
-**Explanation:**
-<!-- TODO (Renad): Add a short paragraph explaining what the diagram shows, which workflows/requirements it represents, and any important assumptions. -->
+    subgraph System[“Student Study Organizer”]
+        UC1([View Upcoming Deadlines])
+        UC2([Create Study Plan])
+        UC3([Manage Study Tasks])
+        UC4([Complete Study Sessions])
+        UC5([Review Study Progress])
+        UC6([Publish Course Deadline])
+        UC7([Update Course Deadline])
+    end
+
+    Student —> UC1
+    Student —> UC2
+    Student —> UC3
+    Student —> UC4
+    Student —> UC5
+
+    Instructor —> UC6
+    Instructor —> UC7
+```
+Explanation:
+The Use-Case Diagram describes the main functions of the Student Study Organizer from the perspective of its two main actors: Student and Instructor. Students can view upcoming deadlines, create study plans, manage study tasks, complete study sessions, and review their study progress. Instructors can publish new course deadlines and update existing deadlines. These use cases cover the three main workflows: W1 (planning study sessions for upcoming deadlines), W2 (completing sessions and reviewing progress), and W3 (publishing course deadlines).
+
+
 
 ---
 
@@ -32,10 +77,40 @@
 
 ### Sequence Diagram 1: Workflow 1 – Plan Study for Upcoming Deadlines
 
-<!-- TODO (Renad): Add the Sequence Diagram for Workflow 1 (Student adds courses/tasks and generates a study plan, including an alt path for overload warnings or invalid inputs). -->
 
-**Explanation:**
-<!-- TODO (Renad): Add a short paragraph explaining what the diagram shows, which workflow/requirements it represents, and any important assumptions. -->
+```mermaid
+sequenceDiagram
+    actor Student
+    participant UI as Student Interface
+    participant Planner as Study Planner
+    participant Deadline as Deadline Repository
+    participant Schedule as Schedule Repository
+
+    Student->>UI: Request study plan
+    UI->>Planner: Create study plan
+    Planner->>Deadline: Get upcoming deadlines
+    Deadline—>>Planner: Return deadline list
+
+    alt Upcoming deadlines exist
+        Planner->>Schedule: Check available study times
+        Schedule—>>Planner: Return available times
+        Planner->>Planner: Organize study sessions
+        Planner—>>UI: Return generated study plan
+        UI—>>Student: Display study plan
+    else No upcoming deadlines found
+        Planner—>>UI: Return no deadlines message
+        UI—>>Student: Display message
+    end
+
+    opt Scheduling error occurs
+        Planner—>>UI: Return scheduling error
+        UI—>>Student: Display error message
+    end
+```
+Explanation:
+This sequence diagram illustrates Workflow W1, where a student requests a study plan based on upcoming course deadlines. The system retrieves the deadlines and checks the student’s available study times before organizing suitable study sessions. If deadlines are available, the generated study plan is displayed to the student. If no upcoming deadlines are found, the system displays an appropriate message. A scheduling error is also handled by displaying an error message to the student.
+
+
 
 ### Sequence Diagram 2: Workflow 2 – Complete Sessions and Review Progress
 
