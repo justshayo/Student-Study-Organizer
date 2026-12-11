@@ -12,31 +12,21 @@
 
 ## 1. System Context Diagram
 
-
 ```mermaid
 flowchart LR
     Student[Student]
     Instructor[Instructor]
     System((Student Study Organizer))
-    Calendar[External Calendar Service]
-    Notification[Notification Service]
 
-    Student —>|Manage study tasks and sessions| System
-    System —>|Study plans and progress updates| Student
+    Student -->|Manage courses, tasks, and study sessions| System
+    System -->|Weekly study plans, overload warnings, and progress summaries| Student
 
-    Instructor —>|Publish and update course deadlines| System
-    System —>|Deadline information| Instructor
-
-    System —>|Retrieve calendar events| Calendar
-    Calendar —>|Calendar events| System
-
-    System —>|Send reminders| Notification
-    Notification —>|Reminder notifications| Student
+    Instructor -->|Publish course deadlines| System
+    System -->|Deadline publication confirmation| Instructor
 ```
 
-Explanation:
-The System Context Diagram shows the Student Study Organizer as one complete system and illustrates how external actors and services interact with it. Students use the system to manage their study tasks, organize study sessions, and view their progress. Instructors publish and update course deadlines. The system may also interact with an external calendar service to retrieve calendar events and a notification service to send reminders. The diagram focuses on the system boundary and external interactions without showing internal components.
-
+**Explanation:**
+The System Context Diagram shows the **Student Study Organizer** as a single system and defines its boundary with external actors. **Students** interact with the system to manage courses and tasks, generate weekly study plans, log completed study sessions, and review progress summaries. **Instructors** interact with the system to publish course deadlines for enrolled students. External calendar services, email/push notification services, and university single sign-on are intentionally excluded from this boundary because they are out of scope for the semester prototype.
 
 ---
 
@@ -47,29 +37,28 @@ flowchart LR
     Student[Student]
     Instructor[Instructor]
 
-    subgraph System[“Student Study Organizer”]
-        UC1([View Upcoming Deadlines])
-        UC2([Create Study Plan])
-        UC3([Manage Study Tasks])
-        UC4([Complete Study Sessions])
-        UC5([Review Study Progress])
-        UC6([Publish Course Deadline])
-        UC7([Update Course Deadline])
+    subgraph System["Student Study Organizer"]
+        UC1([Manage Courses])
+        UC2([Add Academic Task])
+        UC3([Generate Study Plan])
+        UC4([View Weekly Schedule])
+        UC5([Complete Study Session & Log Study Time])
+        UC6([View Weekly Progress Summary])
+        UC7([Publish Course Deadline])
     end
 
-    Student —> UC1
-    Student —> UC2
-    Student —> UC3
-    Student —> UC4
-    Student —> UC5
+    Student --- UC1
+    Student --- UC2
+    Student --- UC3
+    Student --- UC4
+    Student --- UC5
+    Student --- UC6
 
-    Instructor —> UC6
-    Instructor —> UC7
+    Instructor --- UC7
 ```
-Explanation:
-The Use-Case Diagram describes the main functions of the Student Study Organizer from the perspective of its two main actors: Student and Instructor. Students can view upcoming deadlines, create study plans, manage study tasks, complete study sessions, and review their study progress. Instructors can publish new course deadlines and update existing deadlines. These use cases cover the three main workflows: W1 (planning study sessions for upcoming deadlines), W2 (completing sessions and reviewing progress), and W3 (publishing course deadlines).
 
-
+**Explanation:**
+The Use-Case Diagram describes the core functions of the **Student Study Organizer** from the perspective of its two actors: **Student** and **Instructor**. Association lines show actor participation in each goal rather than execution order. Students manage courses (`FR-01`), add academic tasks (`FR-02`), generate a rule-based study plan with overload warnings (`FR-03`, `FR-06`), view their weekly schedule (`FR-04`), complete study sessions and log actual time (`FR-05`), and view their weekly progress summary (`FR-08`). Instructors publish course deadlines to enrolled students (`FR-07`). Together, these use cases cover all three project workflows (**W1–W3**).
 
 ---
 
@@ -77,43 +66,63 @@ The Use-Case Diagram describes the main functions of the Student Study Organizer
 
 ### Sequence Diagram 1: Workflow 1 – Plan Study for Upcoming Deadlines
 
-
 ```mermaid
 sequenceDiagram
     actor Student
-    participant UI as Student Interface
-    participant Planner as Study Planner
-    participant Deadline as Deadline Repository
-    participant Schedule as Schedule Repository
+    participant Web as Web Interface
+    participant Auth as Authentication & Access Control
+    participant PlanSvc as Study Plan Service
+    participant Scheduler as Rule-Based Scheduling Engine
+    participant Repo as Data Repository Layer
+    participant DB as SQLite Database
 
-    Student->>UI: Request study plan
-    UI->>Planner: Create study plan
-    Planner->>Deadline: Get upcoming deadlines
-    Deadline—>>Planner: Return deadline list
+    Student->>Web: requestStudyPlan()
+    Web->>Auth: verifyStudentSession()
 
-    alt Upcoming deadlines exist
-        Planner->>Schedule: Check available study times
-        Schedule—>>Planner: Return available times
-        Planner->>Planner: Organize study sessions
-        Planner—>>UI: Return generated study plan
-        UI—>>Student: Display study plan
-    else No upcoming deadlines found
-        Planner—>>UI: Return no deadlines message
-        UI—>>Student: Display message
-    end
+    alt Invalid session
+        Auth-->>Web: accessDenied("Authentication required")
+        Web-->>Student: showError("Please log in to generate a study plan")
+    else Valid student session
+        Auth-->>Web: sessionValid(studentId)
+        Web->>PlanSvc: generateStudyPlan(studentId)
+        PlanSvc->>Repo: getUpcomingTasksAndDailyLimit(studentId)
+        Repo->>DB: SELECT tasks, dailyStudyHourLimit WHERE studentId = ?
+        DB-->>Repo: taskRecords, dailyLimit
+        Repo-->>PlanSvc: upcomingTasks, dailyLimit
 
-    opt Scheduling error occurs
-        Planner—>>UI: Return scheduling error
-        UI—>>Student: Display error message
+        alt No upcoming tasks found
+            PlanSvc-->>Web: noTasksFound()
+            Web-->>Student: displayMessage("No upcoming tasks to schedule")
+        else Upcoming tasks exist
+            PlanSvc->>Scheduler: buildWeeklyPlan(upcomingTasks, dailyLimit)
+            Scheduler-->>PlanSvc: generatedSessions, overloadWarnings
+            PlanSvc->>Repo: saveStudyPlan(studentId, generatedSessions)
+            Repo->>DB: INSERT INTO study_plans, study_sessions (...)
+            DB-->>Repo: saveSuccess
+            Repo-->>PlanSvc: savedPlan
+
+            alt Overload warnings exist
+                PlanSvc-->>Web: planWithWarnings(savedPlan, overloadWarnings)
+                Web-->>Student: displayWeeklyPlanWithWarnings(savedPlan, overloadWarnings)
+            else All tasks fit within daily limit
+                PlanSvc-->>Web: planReady(savedPlan)
+                Web-->>Student: displayWeeklyPlan(savedPlan)
+            end
+        end
     end
 ```
-Explanation:
-This sequence diagram illustrates Workflow W1, where a student requests a study plan based on upcoming course deadlines. The system retrieves the deadlines and checks the student’s available study times before organizing suitable study sessions. If deadlines are available, the generated study plan is displayed to the student. If no upcoming deadlines are found, the system displays an appropriate message. A scheduling error is also handled by displaying an error message to the student.
 
+**Explanation:**
+This sequence diagram illustrates **Workflow 1 (W1: Plan study for upcoming deadlines)** and covers **FR-03**, **FR-04**, **FR-06**, and **NFR-01**/**NFR-02**. When a `Student` requests a study plan, the `Web Interface` first verifies the session via `Authentication & Access Control`. For a valid session, the `Study Plan Service` retrieves the student's upcoming tasks and configured daily study-hour limit from the `SQLite Database` through the `Data Repository Layer`. If upcoming tasks exist, the `Rule-Based Scheduling Engine` spreads remaining effort across available days before each due date and flags any tasks that exceed the daily limit. The generated plan is persisted and displayed in the weekly view, along with overload warnings when applicable.
 
+- **Functional requirements covered:** `FR-03` (Generate study sessions), `FR-04` (Display weekly view), `FR-06` (Overload warning).
+- **Alternative paths:** Invalid authentication, no upcoming tasks found, and overload warning triggered.
+
+---
 
 ### Sequence Diagram 2: Workflow 2 – Complete Sessions and Review Progress
 
+```mermaid
 sequenceDiagram
     actor Student
     participant Web as Web Interface
@@ -121,55 +130,54 @@ sequenceDiagram
     participant Progress as Progress Tracking Service
     participant Repo as Data Repository Layer
     participant DB as SQLite Database
-    Student->>Web: Open weekly progress
+
+    Student->>Web: openWeeklyProgress()
     Web->>Auth: verifyStudentSession()
+
     alt Invalid session
-        Auth-->>Web: accessDenied()
-        Web-->>Student: Show authentication error
+        Auth-->>Web: accessDenied("Authentication required")
+        Web-->>Student: showError("Authentication required")
     else Valid student session
         Auth-->>Web: sessionValid(studentId)
         Web->>Progress: getWeeklyProgress(studentId)
         Progress->>Repo: getWeeklySessions(studentId)
-        Repo->>DB: SELECT sessions for student
-       DB-->>Repo: sessionRecords
+        Repo->>DB: SELECT sessions WHERE studentId = ?
+        DB-->>Repo: sessionRecords
         Repo-->>Progress: sessions
         Progress-->>Web: weeklySessions
-        Web-->>Student: Display scheduled sessions
-        Student->>Web: Select session and enter actualHours
-        Web->>Progress: completeSession(sessionId, actualHours)
+        Web-->>Student: displayScheduledSessions(weeklySessions)
+
+        Student->>Web: selectSessionAndLogHours(sessionId, actualHours)
+        Web->>Progress: completeSession(studentId, sessionId, actualHours)
         Progress->>Repo: getSession(sessionId, studentId)
-        Repo->>DB: SELECT session
+        Repo->>DB: SELECT session WHERE sessionId = ? AND studentId = ?
         DB-->>Repo: sessionRecord
         Repo-->>Progress: sessionData
+
         alt Session missing, already completed, or invalid hours
-            Progress-->>Web: completionRejected(error)
-            Web-->>Student: Display error message
+            Progress-->>Web: completionRejected(errorMessage)
+            Web-->>Student: displayError(errorMessage)
         else Valid session and hours
-            Progress->>Repo: updateSession(sessionId, actualHours, Completed)
-            Repo->>DB: UPDATE study session
+            Progress->>Repo: updateSession(sessionId, actualHours, "Completed")
+            Repo->>DB: UPDATE study_sessions SET actualHours = ?, status = 'Completed'
             DB-->>Repo: updateSuccess
             Progress->>Repo: calculateWeeklyProgress(studentId)
-            Repo->>DB: SELECT planned and actual hours
+            Repo->>DB: SELECT plannedHours, actualHours WHERE studentId = ?
             DB-->>Repo: progressData
             Repo-->>Progress: weeklySummary
             Progress-->>Web: completionSuccess(weeklySummary)
-            Web-->>Student: Display updated weekly progress
+            Web-->>Student: displayUpdatedWeeklyProgress(weeklySummary)
         end
     end
-
+```
 
 **Explanation:**
-This sequence diagram illustrates Workflow 2, where a student completes scheduled study sessions and reviews weekly progress. First, the system verifies the student's authentication and retrieves the scheduled study sessions from the database. The student selects a session and enters the actual study hours. The Progress Tracking Service validates the session and the entered information. If the information is valid, the system updates the session status to Completed and records the actual study time. It then calculates the weekly progress by comparing planned study hours with actual study hours and displays the updated summary to the student. If the session is missing, already completed, or the entered hours are invalid, the system displays an appropriate error message. Unauthorized users are denied access.
+This sequence diagram illustrates **Workflow 2 (W2: Complete sessions and review progress)** and covers **FR-05**, **FR-08**, and **NFR-02**. After `Authentication & Access Control` verifies the student's session, the `Progress Tracking Service` retrieves the student's scheduled study sessions via the `Data Repository Layer`. When the student selects a session and submits actual study hours, the service validates that the session exists, belongs to the student, is not already completed, and has valid hours. If valid, the system updates the session status to `Completed`, recalculates planned versus actual weekly hours, and displays the updated summary. Otherwise, an error message is shown.
 
-Functional requirements covered:
-FR-05: Complete a study session and log actual study time.
-FR-08: View weekly progress summary.
+- **Functional requirements covered:** `FR-05` (Complete a study session and log actual study time), `FR-08` (View weekly progress summary).
+- **Alternative paths:** Invalid authentication, session does not exist, session already completed, and invalid actual study hours.
 
-Alternative paths:
-Invalid authentication.
-Session does not exist.
-Session already completed.
-Invalid actual study hours.
+---
 
 ### Sequence Diagram 3: Workflow 3 – Publish a Course Deadline
 
@@ -202,7 +210,6 @@ sequenceDiagram
                 Repo->>DB: INSERT INTO tasks (...)
                 DB-->>Repo: taskId
             end
-            Repo-->>DeadlineSvc: tasksCreatedCount
             DeadlineSvc-->>Web: publishSuccess(tasksCreatedCount)
             Web-->>Instructor: showConfirmation("Deadline published to enrolled students")
         else Instructor does not own course OR past dueDate
@@ -215,39 +222,39 @@ sequenceDiagram
 **Explanation:**
 This sequence diagram illustrates **Workflow 3 (W3: Publish a course deadline)** and satisfies functional requirement **FR-07** as well as role-based access control from **NFR-02**. When an `Instructor` submits a new assignment or exam deadline, the `Web Interface` first checks session validity and role permissions with `Authentication & Access Control`, rejecting unauthenticated or non-instructor requests immediately. For a valid instructor session, the `Deadline Service` retrieves the course and its enrolled students via the `Data Repository Layer`. If the instructor teaches the course and the due date is valid, the system inserts a corresponding `Task` record into the `SQLite Database` for every enrolled student; otherwise, it rejects the request with an error message. This diagram assumes that student enrollments (`Enrollment`) are already populated in the database.
 
+- **Functional requirements covered:** `FR-07` (Publish a course deadline to enrolled students).
+- **Alternative paths:** Invalid or non-instructor session, instructor does not own the course, or past due date.
+
 ---
 
 ## 4. Class / Domain Model
 
-Class     Attributes
-User       userID, name, email,   passwordHash, role
+### Entities and Attributes
 
-Student    studentID, dailyStudyHourLimit
-Instructor instructorID
+| Class | Attributes |
+|---|---|
+| **User** | `userID`, `name`, `email`, `passwordHash`, `role` |
+| **Student** | `studentID`, `dailyStudyHourLimit` |
+| **Instructor** | `instructorID` |
+| **Course** | `courseID`, `courseName`, `courseCode` |
+| **Enrollment** | `enrollmentID`, `enrollmentDate` |
+| **Task** | `taskID`, `title`, `dueDate`, `estimatedHours`, `priority`, `status` |
+| **StudyPlan** | `planID`, `startDate`, `endDate`, `dailyHourLimit` |
+| **StudySession** | `sessionID`, `sessionDate`, `plannedHours`, `actualHours`, `status`, `completedAt` |
 
-Course     courseID, courseName, courseCode
+### Relationships and Multiplicities
 
-Enrollment  enrollmentID, enrollmentDate
+- `User` → `Student`: Inheritance
+- `User` → `Instructor`: Inheritance
+- `Student` → `Enrollment`: One-to-Many (`1` to `0..*`)
+- `Course` → `Enrollment`: One-to-Many (`1` to `0..*`)
+- `Instructor` → `Course`: One-to-Many (`1` to `0..*`)
+- `Course` → `Task`: One-to-Many (`1` to `0..*`)
+- `Student` → `StudyPlan`: One-to-Many (`1` to `0..*`)
+- `StudyPlan` → `StudySession`: One-to-Many (`1` to `0..*`)
+- `Task` → `StudySession`: One-to-Many (`1` to `0..*`)
 
-Task        taskID, title, dueDate, estimatedHours, priority, status
-
-StudyPlan    planID, startDate, endDate, dailyHourLimit
-
-StudySession   sessionID, sessionDate, plannedHours, actualHours, status, completedAt
-
-Relationships and multiplicities:
-
-User → Student: Inheritance.
-User → Instructor: Inheritance.
-Student → Enrollment: One-to-Many (1 to 0..*).
-Course → Enrollment: One-to-Many (1 to 0..*).
-Instructor → Course: One-to-Many (1 to 0..*).
-Course → Task: One-to-Many (1 to 0..*).
-Student → StudyPlan: One-to-Many (1 to 0..*).
-StudyPlan → StudySession: One-to-Many (1 to 0..*).
-Task → StudySession: One-to-Many (1 to 0..*).
-
-
+```mermaid
 classDiagram
     User <|-- Student
     User <|-- Instructor
@@ -314,10 +321,10 @@ classDiagram
         +string status
         +datetime completedAt
     }
-
+```
 
 **Explanation:**
-The Class / Domain Model represents the main entities of the Student Study Organizer and their relationships. The User class contains common information shared by Students and Instructors. Students can enroll in multiple courses, while each course can have multiple enrolled students through the Enrollment class. Instructors can manage courses and publish academic tasks. Students can create study plans containing multiple study sessions, and each session can be associated with a task. This model supports the three main workflows of the system.
+The Class / Domain Model represents the main entities of the **Student Study Organizer** and their relationships. The `User` class holds common account fields shared by `Student` and `Instructor`. Students enroll in courses through `Enrollment`, while instructors own courses and publish `Task` deadlines to enrolled students. Each student generates one or more `StudyPlan` instances containing multiple `StudySession` records linked back to specific tasks.
 
 ---
 
@@ -343,7 +350,7 @@ flowchart TB
 
     subgraph Domain ["Domain & Business Rules Layer"]
         Scheduler["Rule-Based Scheduling Engine<br/>(Even-Spread Algorithm & Overload Checks)"]
-        Models["Domain Entities<br/>(User, Student, Instructor, Course, Enrollment, Task, StudySession)"]
+        Models["Domain Entities<br/>(User, Student, Instructor, Course, Enrollment, Task, StudyPlan, StudySession)"]
     end
 
     subgraph Data ["Data Access & Storage Layer"]
@@ -364,13 +371,16 @@ flowchart TB
     ProgressSvc --> Models
     DeadlineSvc --> Models
 
-    Scheduler --> Repo
-    Models --> Repo
+    PlanSvc --> Repo
+    ProgressSvc --> Repo
+    DeadlineSvc --> Repo
+    AuthSvc --> Repo
+
     Repo --> SQLite
 ```
 
 **Explanation:**
-This architecture diagram shows the internal structure of the **Student Study Organizer** using a **4-tier Layered Architecture** across the Presentation, Application, Domain/Business Rules, and Data Access layers, covering all three workflows (**W1–W3**), functional requirements (**FR-01`–`FR-08**), and non-functional requirements (**NFR-01`–`NFR-03**). Requests from `Student` and `Instructor` actors enter through the `Web Interface`, pass through `Authentication & Access Control`, and are routed to dedicated workflow services (`Study Plan Service` for W1, `Progress Tracking Service` for W2, and `Deadline Service` for W3). All persistence is isolated behind the `Data Repository Layer` connected to a local `SQLite Database` running on simulated demonstration data, with no external calendar or notification services.
+This architecture diagram shows the internal structure of the **Student Study Organizer** using a **4-tier Layered Architecture** across the Presentation, Application, Domain/Business Rules, and Data Access layers, covering all three workflows (**W1–W3**), functional requirements (**FR-01–FR-08**), and non-functional requirements (**NFR-01–NFR-03**). Requests from `Student` and `Instructor` actors enter through the `Web Interface`, pass through `Authentication & Access Control`, and are routed to dedicated workflow services (`Study Plan Service` for W1, `Progress Tracking Service` for W2, and `Deadline Service` for W3). All persistence is isolated behind the `Data Repository Layer` connected to a local `SQLite Database` running on simulated demonstration data, with no external calendar or notification services.
 
 ### Architectural Pattern Justification
 
@@ -384,6 +394,6 @@ A key **benefit** is testability: we can unit-test the scheduling engine and ove
 
 | Workflow | Related Use Case(s) | Sequence Diagram | Main Domain Entities | Main Architecture Component(s) |
 |---|---|---|---|---|
-| **W1: Plan study for upcoming deadlines** (`FR-01`, `FR-02`, `FR-03`, `FR-04`, `FR-06`, `NFR-01`) | Manage Courses, Add Academic Task, Generate Study Plan, View Weekly Schedule | Sequence Diagram 1: Plan Study for Upcoming Deadlines | `Student`, `Course`, `Task`, `StudySession` | `Web Interface`, `Study Plan Service`, `Rule-Based Scheduling Engine`, `Data Repository Layer`, `SQLite Database` |
-| **W2: Complete sessions and review progress** (`FR-05`, `FR-08`) | Complete Study Session, Log Actual Study Time, View Weekly Progress Summary | Sequence Diagram 2: Complete Sessions and Review Progress | `Student`, `Task`, `StudySession` | `Web Interface`, `Progress Tracking Service`, `Data Repository Layer`, `SQLite Database` |
+| **W1: Plan study for upcoming deadlines** (`FR-01`, `FR-02`, `FR-03`, `FR-04`, `FR-06`, `NFR-01`) | Manage Courses, Add Academic Task, Generate Study Plan, View Weekly Schedule | Sequence Diagram 1: Plan Study for Upcoming Deadlines | `Student`, `Course`, `Task`, `StudyPlan`, `StudySession` | `Web Interface`, `Authentication & Access Control`, `Study Plan Service`, `Rule-Based Scheduling Engine`, `Data Repository Layer`, `SQLite Database` |
+| **W2: Complete sessions and review progress** (`FR-05`, `FR-08`) | Complete Study Session & Log Study Time, View Weekly Progress Summary | Sequence Diagram 2: Complete Sessions and Review Progress | `Student`, `Task`, `StudyPlan`, `StudySession` | `Web Interface`, `Authentication & Access Control`, `Progress Tracking Service`, `Data Repository Layer`, `SQLite Database` |
 | **W3: Publish a course deadline** (`FR-07`, `NFR-02`) | Publish Course Deadline | Sequence Diagram 3: Publish a Course Deadline | `Instructor`, `Course`, `Enrollment`, `Task` | `Web Interface`, `Authentication & Access Control`, `Deadline Service`, `Data Repository Layer`, `SQLite Database` |
