@@ -18,24 +18,16 @@ flowchart LR
     Student[Student]
     Instructor[Instructor]
     System((Student Study Organizer))
-    Calendar[External Calendar Service]
-    Notification[Notification Service]
 
-    Student -->|Manage study tasks and sessions| System
-    System -->|Study plans and progress updates| Student
+    Student -->|Manage courses, tasks, and study sessions| System
+    System -->|Weekly study plans, overload warnings, and progress updates| Student
 
-    Instructor -->|Publish and update course deadlines| System
-    System -->|Deadline information| Instructor
-
-    System -->|Retrieve calendar events| Calendar
-    Calendar -->|Calendar events| System
-
-    System -->|Send reminders| Notification
-    Notification -->|Reminder notifications| Student
+    Instructor -->|Publish course deadlines| System
+    System -->|Deadline publication confirmation| Instructor
 ```
 
 Explanation:
-The System Context Diagram shows the Student Study Organizer as one complete system and illustrates how external actors and services interact with it. Students use the system to manage their study tasks, organize study sessions, and view their progress. Instructors publish and update course deadlines. The system may also interact with an external calendar service to retrieve calendar events and a notification service to send reminders. The diagram focuses on the system boundary and external interactions without showing internal components.
+The System Context Diagram shows the Student Study Organizer as one complete system and illustrates how external actors interact with it. Students use the system to manage their courses and study tasks, generate weekly study plans with overload warnings, complete study sessions, and view their progress. Instructors publish course deadlines to enrolled students. External calendar and notification services are excluded because they are out of scope for the semester prototype. The diagram focuses on the system boundary and external interactions without showing internal components.
 
 
 ---
@@ -48,13 +40,14 @@ flowchart LR
     Instructor[Instructor]
 
     subgraph System["Student Study Organizer"]
-        UC1([View Upcoming Deadlines])
-        UC2([Create Study Plan])
-        UC3([Manage Study Tasks])
-        UC4([Complete Study Sessions])
-        UC5([Review Study Progress])
-        UC6([Publish Course Deadline])
-        UC7([Update Course Deadline])
+        UC1([Manage Courses])
+        UC2([Add Academic Task])
+        UC3([Generate Study Plan])
+        UC4([View Weekly Schedule])
+        UC5([Complete Study Session])
+        UC6([Log Actual Study Time])
+        UC7([View Weekly Progress Summary])
+        UC8([Publish Course Deadline])
     end
 
     Student --> UC1
@@ -62,12 +55,13 @@ flowchart LR
     Student --> UC3
     Student --> UC4
     Student --> UC5
+    Student --> UC6
+    Student --> UC7
 
-    Instructor --> UC6
-    Instructor --> UC7
+    Instructor --> UC8
 ```
 Explanation:
-The Use-Case Diagram describes the main functions of the Student Study Organizer from the perspective of its two main actors: Student and Instructor. Students can view upcoming deadlines, create study plans, manage study tasks, complete study sessions, and review their study progress. Instructors can publish new course deadlines and update existing deadlines. These use cases cover the three main workflows: W1 (planning study sessions for upcoming deadlines), W2 (completing sessions and reviewing progress), and W3 (publishing course deadlines).
+The Use-Case Diagram describes the main functions of the Student Study Organizer from the perspective of its two main actors: Student and Instructor. Students can manage courses, add academic tasks, generate study plans, view their weekly schedule, complete study sessions, log actual study time, and view their weekly progress summary. Instructors can publish course deadlines to enrolled students. These use cases cover the three main workflows: W1 (planning study sessions for upcoming deadlines), W2 (completing sessions and reviewing progress), and W3 (publishing course deadlines).
 
 
 
@@ -81,34 +75,50 @@ The Use-Case Diagram describes the main functions of the Student Study Organizer
 ```mermaid
 sequenceDiagram
     actor Student
-    participant UI as Student Interface
-    participant Planner as Study Planner
-    participant Deadline as Deadline Repository
-    participant Schedule as Schedule Repository
+    participant Web as Web Interface
+    participant Auth as Authentication & Access Control
+    participant PlanSvc as Study Plan Service
+    participant Scheduler as Rule-Based Scheduling Engine
+    participant Repo as Data Repository Layer
+    participant DB as SQLite Database
 
-    Student->>UI: Request study plan
-    UI->>Planner: Create study plan
-    Planner->>Deadline: Get upcoming deadlines
-    Deadline-->>Planner: Return deadline list
+    Student->>Web: Request study plan
+    Web->>Auth: verifyStudentSession()
 
-    alt Upcoming deadlines exist
-        Planner->>Schedule: Check available study times
-        Schedule-->>Planner: Return available times
-        Planner->>Planner: Organize study sessions
-        Planner-->>UI: Return generated study plan
-        UI-->>Student: Display study plan
-    else No upcoming deadlines found
-        Planner-->>UI: Return no deadlines message
-        UI-->>Student: Display message
-    end
+    alt Invalid session
+        Auth-->>Web: accessDenied()
+        Web-->>Student: Show authentication error
+    else Valid student session
+        Auth-->>Web: sessionValid(studentId)
+        Web->>PlanSvc: generateStudyPlan(studentId)
+        PlanSvc->>Repo: getUpcomingTasksAndDailyLimit(studentId)
+        Repo->>DB: SELECT tasks and dailyStudyHourLimit for student
+        DB-->>Repo: taskRecords, dailyLimit
+        Repo-->>PlanSvc: upcomingTasks, dailyLimit
 
-    opt Scheduling error occurs
-        Planner-->>UI: Return scheduling error
-        UI-->>Student: Display error message
+        alt No upcoming tasks found
+            PlanSvc-->>Web: Return no tasks message
+            Web-->>Student: Display message
+        else Upcoming tasks exist
+            PlanSvc->>Scheduler: buildWeeklyPlan(upcomingTasks, dailyLimit)
+            Scheduler-->>PlanSvc: generatedSessions, overloadWarnings
+            PlanSvc->>Repo: saveStudyPlan(studentId, generatedSessions)
+            Repo->>DB: INSERT study plan and sessions
+            DB-->>Repo: saveSuccess
+            Repo-->>PlanSvc: savedPlan
+
+            alt Overload warnings exist
+                PlanSvc-->>Web: Return study plan with overload warnings
+                Web-->>Student: Display weekly study plan and warnings
+            else All tasks fit within daily limit
+                PlanSvc-->>Web: Return generated study plan
+                Web-->>Student: Display weekly study plan
+            end
+        end
     end
 ```
 Explanation:
-This sequence diagram illustrates Workflow W1, where a student requests a study plan based on upcoming course deadlines. The system retrieves the deadlines and checks the student’s available study times before organizing suitable study sessions. If deadlines are available, the generated study plan is displayed to the student. If no upcoming deadlines are found, the system displays an appropriate message. A scheduling error is also handled by displaying an error message to the student.
+This sequence diagram illustrates Workflow W1, where a student requests a study plan based on upcoming course deadlines. First, the system verifies the student's session through Authentication & Access Control. The Study Plan Service then retrieves the student's upcoming tasks and daily study-hour limit via the Data Repository Layer and SQLite Database. If tasks exist, the Rule-Based Scheduling Engine organizes study sessions across available days and checks for overload warnings before saving and displaying the weekly plan. If no upcoming tasks are found or authentication fails, the system displays an appropriate message.
 
 
 
