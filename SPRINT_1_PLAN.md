@@ -8,7 +8,7 @@
   - Shaikhah Nayef Alajmi
   - Deemah Meshal Althaher
   - Renad Adil Alotaibi
-- **GitHub Project URL:** https://github.com/users/justshayo/projects/1
+- **GitHub Project URL:** https://github.com/users/justshayo/projects/3
 - **Sprint dates:** 15 November 2026 – 28 November 2026 (Two weeks)
 
 ## Connection to Assignment 1
