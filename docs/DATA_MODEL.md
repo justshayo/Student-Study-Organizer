@@ -63,7 +63,7 @@ erDiagram
         TEXT generated_at
     }
     StudyPlan ||--o{ StudySession : contains
-    Task o|--o{ StudySession : produces
+    Task ||--o{ StudySession : produces
     StudySession {
         INTEGER id PK
         INTEGER plan_id FK
@@ -95,11 +95,15 @@ This repository must use only clearly labeled simulated data.
 
 | Type | Value |
 |---|---|
-| Student 1 | `demo.student1@example.edu` / demo password `demo1234`; daily limit 4 hours |
+| Student 1 | `demo.student1@example.edu` / demo password `demo1234`; daily limit 2.0 hours |
 | Student 2 | `demo.student2@example.edu` / demo password `demo1234`; daily limit 3 hours |
 | Instructor | `demo.instructor@example.edu` / demo password `demo1234`; presentation-only account |
-| Courses | `SWE301` — Software Process and Methodologies; `SWE201` — Software Engineering Fundamentals |
-| Overload task | `DEMO: Impossible Week Report` — 12 hours, due 3 days after seed date, 2-hour daily limit |
-| Normal tasks | `DEMO: SWE301 Sprint Review` — 6 hours before an upcoming deadline; `DEMO: SWE201 Study Notes` — 4 hours |
+| Courses | Student 1: `SWE301` — Software Process and Methodologies; `SWE201` — Software Engineering Fundamentals. Student 2: `SWE202` — Simulated Student Two Course. |
+| Student 1 seeded tasks | `DEMO: Impossible Week Report` — 12 hours, due 3 days after seed date; `DEMO: SWE301 Sprint Review` — 6 hours, due 7 days after seed date; `DEMO: SWE201 Study Notes` — 4 hours, due 5 days after seed date. |
+| Student 2 seeded task | `DEMO: Student Two Practice Task` — 3 hours, due 6 days after seed date. |
 
-The exact dates are generated relative to the seed run date so the demonstration always begins with upcoming deadlines.
+The seed creates four tasks in total. Their due dates are generated relative to the seed run date so the demonstration begins with upcoming deadlines.
+
+### 20-task performance fixture
+
+`tests/test_scheduler.py::test_twenty_tasks_complete_under_three_seconds` creates 20 in-memory scheduler inputs; it does not add them to the seeded SQLite database or assign them to accounts or courses. The fixture uses IDs 1–20, titles `Task 1` through `Task 20`, 2 estimated hours per task, medium priority, due dates 1–7 days from the test start date, and an 8-hour daily limit. The seeded demo data and this performance-only fixture are separate datasets.

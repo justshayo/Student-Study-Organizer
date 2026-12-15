@@ -27,7 +27,7 @@ Validate the initial requirements for all three workflows with students and an i
 
 | Issue | Assignment 1 source | Owner | Expected outcome |
 |---|---|---|---|
-| [#1](https://github.com/justshayo/Student-Study-Organizer/issues/1) | Section 2, Section 6 (FR-01–FR-08), Section 8 (Risk: Changing requirements) | Renad Adil Alotaibi | Validated requirements and workflow feedback from 3 students and 1 instructor documented in `docs/REQUIREMENTS_VALIDATION.md` |
+| [#1](https://github.com/justshayo/Student-Study-Organizer/issues/1) | Section 2, Section 6 (FR-01–FR-08), Section 8 (Risk: Changing requirements) | Renad Adil Alotaibi | Follow-up validation with 3 students and 1 instructor; sessions and stakeholder sign-off are in progress and will be documented in `docs/REQUIREMENTS_VALIDATION.md` |
 | [#2](https://github.com/justshayo/Student-Study-Organizer/issues/2) | Section 4, W1–W3, FR-01, FR-02, FR-05, FR-07, Section 8 (Risk: Privacy) | Deemah Meshal Althaher | Relational database schema (ERD and table definitions) and simulated dataset specification documented in `docs/DATA_MODEL.md` |
 | [#3](https://github.com/justshayo/Student-Study-Organizer/issues/3) | Workflow 1 (W1), FR-03, FR-06, NFR-01, Section 8 (Risk: Algorithm complexity) | Shaikhah Nayef Alajmi | Rule-based scheduling algorithm specification, overload warning conditions, and 4 worked test cases documented in `docs/SCHEDULING_SPEC.md` |
 | [#4](https://github.com/justshayo/Student-Study-Organizer/issues/4) | Workflows W1–W3, FR-04, FR-08, NFR-03, Section 8 (Risk: Accessibility) | Renad Adil Alotaibi | Low-fidelity UI wireframes for all three workflows with semantic HTML and contrast guidelines documented in `docs/UI_WIREFRAMES.md` |
@@ -40,10 +40,11 @@ Validate the initial requirements for all three workflows with students and an i
 
 ## Sprint 1 delivery evidence and current status
 
-- **Issues #1–#4 — specifications:** [PR #17](https://github.com/justshayo/Student-Study-Organizer/pull/17) contains the data model, scheduling specification, wireframes, and a requirements-validation template. PR #17 is open for teammate review. Issue #1 still requires real student/instructor validation and sign-off; its template contains no fabricated feedback.
-- **Issues #5–#7 — authentication and W1:** [PR #18](https://github.com/justshayo/Student-Study-Organizer/pull/18) contains the authentication foundation and working W1 vertical slice for the live demonstration, including simulated data and automated tests. PR #18 is open for teammate review.
+- **Issue #1 — requirements validation:** In Progress. Real follow-up sessions and stakeholder sign-off are still being collected. `docs/REQUIREMENTS_VALIDATION.md` remains an honest template; no stakeholder feedback has been invented.
+- **Issues #2–#4 — specifications:** [PR #17](https://github.com/justshayo/Student-Study-Organizer/pull/17) was merged into `main`. It provides the data model (Issue [#2](https://github.com/justshayo/Student-Study-Organizer/issues/2)), scheduling specification (Issue [#3](https://github.com/justshayo/Student-Study-Organizer/issues/3)), and UI wireframes (Issue [#4](https://github.com/justshayo/Student-Study-Organizer/issues/4)).
+- **Issues #5–#7 — authentication and W1:** [PR #18](https://github.com/justshayo/Student-Study-Organizer/pull/18) was merged into `main`. It provides authentication (Issue [#5](https://github.com/justshayo/Student-Study-Organizer/issues/5)), course/task management (Issue [#6](https://github.com/justshayo/Student-Study-Organizer/issues/6)), and the study-plan generator (Issue [#7](https://github.com/justshayo/Student-Study-Organizer/issues/7)).
 - **Issues #8–#10:** W2 progress tracking, W3 instructor publishing, and usability testing remain future backlog work.
-- The live [GitHub Project Board](https://github.com/users/justshayo/projects/3) remains the source of truth for review and completion status. Move work to `Done` only after teammate review and merge.
+- The live [GitHub Project Board](https://github.com/users/justshayo/projects/3) remains the source of truth for review and completion status. Issues #2–#7 are Done following their merged PRs; Issue #1 remains In Progress pending real stakeholder validation; Issues #8–#10 remain in Backlog.
 
 ## Contribution plan
 

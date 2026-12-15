@@ -44,6 +44,17 @@ python -m pip install -r requirements.txt
 python seed.py
 ```
 
+On Windows PowerShell, use:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python seed.py
+```
+
+If PowerShell blocks virtual-environment activation, follow your organization's execution-policy guidance or activate the environment from Command Prompt with `.venv\Scripts\activate.bat`.
+
 `seed.py` creates the SQLite database at `instance/student_study.db` and replaces it with clearly labeled demo data.
 
 ## Simulated Demo Accounts

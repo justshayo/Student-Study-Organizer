@@ -231,44 +231,16 @@ This sequence diagram illustrates **Workflow 3 (W3: Publish a course deadline)**
 
 ## 4. Class / Domain Model
 
-Class     Attributes
-User       userID, name, email,   passwordHash, role
-
-Student    studentID, dailyStudyHourLimit
-Instructor instructorID
-
-Course     courseID, courseName, courseCode
-
-Enrollment  enrollmentID, enrollmentDate
-
-Task        taskID, title, dueDate, estimatedHours, priority, status
-
-StudyPlan    planID, startDate, endDate, dailyHourLimit
-
-StudySession   sessionID, sessionDate, plannedHours, actualHours, status, completedAt
-
-Relationships and multiplicities:
-
-User → Student: Inheritance.
-User → Instructor: Inheritance.
-Student → Enrollment: One-to-Many (1 to 0..*).
-Course → Enrollment: One-to-Many (1 to 0..*).
-Instructor → Course: One-to-Many (1 to 0..*).
-Course → Task: One-to-Many (1 to 0..*).
-Student → StudyPlan: One-to-Many (1 to 0..*).
-StudyPlan → StudySession: One-to-Many (1 to 0..*).
-Task → StudySession: One-to-Many (1 to 0..*).
-
-
 ```mermaid
 classDiagram
-    User <|-- Student
-    User <|-- Instructor
+    User "1" -- "0..1" Student
+    User "1" -- "0..1" Instructor
 
     Student "1" -- "0..*" Enrollment
     Course "1" -- "0..*" Enrollment
-    Instructor "1" -- "0..*" Course
+    Instructor "0..1" -- "0..*" Course
 
+    Student "1" -- "0..*" Task
     Course "1" -- "0..*" Task
     Student "1" -- "0..*" StudyPlan
 
@@ -276,56 +248,67 @@ classDiagram
     Task "1" -- "0..*" StudySession
 
     class User {
-        +int userID
+        +int id
         +string name
         +string email
-        +string passwordHash
+        +string password_hash
         +string role
     }
 
     class Student {
-        +int studentID
-        +int dailyStudyHourLimit
+        +int id
+        +int user_id
+        +float daily_study_hour_limit
     }
 
     class Instructor {
-        +int instructorID
+        +int id
+        +int user_id
     }
 
     class Course {
-        +int courseID
-        +string courseName
-        +string courseCode
+        +int id
+        +int instructor_id
+        +string name
+        +string code
     }
 
     class Enrollment {
-        +int enrollmentID
-        +date enrollmentDate
+        +int id
+        +int student_id
+        +int course_id
+        +string enrollment_date
     }
 
     class Task {
-        +int taskID
+        +int id
+        +int student_id
+        +int course_id
         +string title
-        +date dueDate
-        +float estimatedHours
+        +string due_date
+        +float estimated_hours
         +string priority
         +string status
     }
 
     class StudyPlan {
-        +int planID
-        +date startDate
-        +date endDate
-        +int dailyHourLimit
+        +int id
+        +int student_id
+        +string start_date
+        +string end_date
+        +float daily_hour_limit
+        +string generated_at
     }
 
     class StudySession {
-        +int sessionID
-        +date sessionDate
-        +float plannedHours
-        +float actualHours
+        +int id
+        +int plan_id
+        +int task_id
+        +string session_date
+        +float planned_hours
+        +float actual_hours
         +string status
-        +datetime completedAt
+        +string completed_at
     }
 ```
 

@@ -2,6 +2,8 @@ import sqlite3
 
 from werkzeug.security import check_password_hash
 
+from app.application.study_plan_service import StudyPlanService
+
 
 def login(client, email="demo.student1@example.edu"):
     return client.post(
@@ -54,9 +56,7 @@ def test_generating_plan_keeps_overload_warning_visible(client):
     assert b"cannot fit before" in response.data
 
 
-def test_student1_cannot_access_student2_courses_tasks_or_plans(client, repository):
-    login(client)
-
+def test_student1_cannot_view_edit_or_delete_student2_data(client, repository):
     student2 = repository.get_student_for_user(
         repository.get_user_by_email("demo.student2@example.edu")["id"]
     )
@@ -69,17 +69,29 @@ def test_student1_cannot_access_student2_courses_tasks_or_plans(client, reposito
     assert student2_tasks
     student2_task_id = student2_tasks[0]["id"]
 
+    student2_plan = StudyPlanService(repository).generate_for_student(student2["id"])
+    assert student2_plan["plan_id"]
+
+    login(client)
+    dashboard = client.get("/dashboard")
+    assert dashboard.status_code == 200
+    assert b"Simulated Student Two Course" not in dashboard.data
+    assert b"DEMO: Student Two Practice Task" not in dashboard.data
+
     denied_requests = [
-        ("/courses/{}/edit".format(student2_course_id), "post"),
-        ("/courses/{}/delete".format(student2_course_id), "post"),
-        ("/tasks/{}/delete".format(student2_task_id), "post"),
-        ("/plans/{}".format(student2["id"]), "get"),
+        ("edit Student 2's course", client.post(
+            "/courses/{}/edit".format(student2_course_id)
+        )),
+        ("delete Student 2's course", client.post(
+            "/courses/{}/delete".format(student2_course_id)
+        )),
+        ("delete Student 2's task", client.post(
+            "/tasks/{}/delete".format(student2_task_id)
+        )),
+        ("view Student 2's study plan", client.get(
+            "/plans/{}".format(student2["id"])
+        )),
     ]
 
-    for path, method in denied_requests:
-        response = (
-            client.post(path)
-            if method == "post"
-            else client.get(path)
-        )
-        assert response.status_code in (403, 404)
+    for action, response in denied_requests:
+        assert response.status_code in (403, 404), action
