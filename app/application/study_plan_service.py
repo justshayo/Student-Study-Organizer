@@ -8,7 +8,7 @@ class StudyPlanService:
         self.repository = repository
         self.scheduler = RuleBasedSchedulingEngine()
 
-    def generate_for_student(self, student_id):
+    def _build_plan(self, student_id):
         student = self.repository.get_student_by_id(student_id)
         if not student:
             raise LookupError("Student not found")
@@ -30,6 +30,17 @@ class StudyPlanService:
             float(student["daily_study_hour_limit"]),
             date.today(),
         )
+        return student, result
+
+    def preview_for_student(self, student_id):
+        _, result = self._build_plan(student_id)
+        return {
+            "sessions": result["sessions"],
+            "warnings": result["warnings"],
+        }
+
+    def generate_for_student(self, student_id):
+        student, result = self._build_plan(student_id)
         plan_id = self.repository.save_study_plan(
             student_id,
             result["start_date"],

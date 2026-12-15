@@ -27,6 +27,33 @@ def test_password_hashes_are_salted(repository):
     assert all(check_password_hash(hash_value, "demo1234") for hash_value in hashes)
 
 
+def test_logged_out_root_redirects_to_login(client):
+    response = client.get("/")
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/login")
+
+
+def test_seeded_dashboard_shows_overload_warning_before_generation(client):
+    login(client)
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert b"Overload warning" in response.data
+    assert b"DEMO: Impossible Week Report" in response.data
+    assert b"cannot fit before" in response.data
+
+
+def test_generating_plan_keeps_overload_warning_visible(client):
+    login(client)
+    response = client.post("/plans/generate", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Overload warning" in response.data
+    assert b"DEMO: Impossible Week Report" in response.data
+    assert b"cannot fit before" in response.data
+
+
 def test_student1_cannot_access_student2_courses_tasks_or_plans(client, repository):
     login(client)
 

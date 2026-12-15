@@ -60,6 +60,12 @@ def logout():
 
 
 @presentation.route("/")
+def index():
+    if not session.get("user_id"):
+        return redirect(url_for("presentation.login"))
+    return redirect(url_for("presentation.dashboard"))
+
+
 @presentation.route("/dashboard")
 def dashboard():
     user, student = get_current_student()
@@ -68,6 +74,7 @@ def dashboard():
     plan_data = repository().get_latest_study_plan(student["id"])
     plan = plan_data[0] if plan_data else None
     sessions = plan_data[1] if plan_data else []
+    preview = StudyPlanService(repository()).preview_for_student(student["id"])
     return render_template(
         "dashboard.html",
         user=user,
@@ -76,6 +83,7 @@ def dashboard():
         tasks=tasks,
         plan=plan,
         sessions=sessions,
+        warnings=preview["warnings"],
     )
 
 

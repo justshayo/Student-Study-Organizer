@@ -8,6 +8,12 @@
     </div>
 </header>
 
+{% for warning in warnings %}
+    <div class="alert alert-warning" role="alert" aria-live="polite">
+        <strong>Overload warning:</strong> {{ warning }}
+    </div>
+{% endfor %}
+
 <div class="row g-4">
     <section class="col-lg-6">
         <div class="card h-100">
