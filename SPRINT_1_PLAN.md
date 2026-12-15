@@ -38,6 +38,13 @@ Validate the initial requirements for all three workflows with students and an i
 - **Review policy:** Work must be submitted via a branch and Pull Request and reviewed against its acceptance criteria by at least one other team member before moving from `Review` to `Done`.
 - **Evidence policy:** Completed issues must link to concrete evidence in the repository (commits, Pull Requests, and the corresponding Markdown specification files in `docs/`).
 
+## Sprint 1 delivery evidence and current status
+
+- **Issues #1–#4 — specifications:** [PR #17](https://github.com/justshayo/Student-Study-Organizer/pull/17) contains the data model, scheduling specification, wireframes, and a requirements-validation template. PR #17 is open for teammate review. Issue #1 still requires real student/instructor validation and sign-off; its template contains no fabricated feedback.
+- **Issues #5–#7 — authentication and W1:** [PR #18](https://github.com/justshayo/Student-Study-Organizer/pull/18) contains the authentication foundation and working W1 vertical slice for the live demonstration, including simulated data and automated tests. PR #18 is open for teammate review.
+- **Issues #8–#10:** W2 progress tracking, W3 instructor publishing, and usability testing remain future backlog work.
+- The live [GitHub Project Board](https://github.com/users/justshayo/projects/3) remains the source of truth for review and completion status. Move work to `Done` only after teammate review and merge.
+
 ## Contribution plan
 
 | Team member | Role (from Assignment 1) | Will lead in Sprint 1 | Will review in Sprint 1 |

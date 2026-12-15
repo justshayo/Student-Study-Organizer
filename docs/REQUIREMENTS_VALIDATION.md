@@ -13,6 +13,17 @@ This template must be completed from real follow-up validation with **3 universi
 | P3 | University student | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` | `[ ]` |
 | P4 | Course instructor | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` | `[ ]` |
 
+## Stakeholder Sign-off (Not Yet Collected)
+
+Complete this table only after real validation sessions. A blank or placeholder field means sign-off is still outstanding; it must not be presented as approval.
+
+| Participant | Validation reviewed? | Sign-off/date | Notes or evidence reference |
+|---|---|---|---|
+| P1 — student | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` |
+| P2 — student | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` |
+| P3 — student | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` |
+| P4 — instructor | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` | `[TO BE FILLED BY TEAM]` |
+
 ## Functional Requirements Checklist
 
 | ID | Requirement | Confirmed? | Real participant feedback/evidence | Required update and rationale |
