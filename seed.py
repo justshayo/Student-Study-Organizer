@@ -4,6 +4,7 @@ from pathlib import Path
 from werkzeug.security import generate_password_hash
 
 from app import create_app
+from app.application.study_plan_service import StudyPlanService
 
 
 DEMO_PASSWORD = "demo1234"
@@ -73,6 +74,10 @@ def seed_database(database_path):
             "INSERT INTO courses (instructor_id, name, code) VALUES (?, ?, ?)",
             (instructor_id, "Software Engineering Fundamentals", "SWE201"),
         ).lastrowid
+        cs310_id = connection.execute(
+            "INSERT INTO courses (instructor_id, name, code) VALUES (?, ?, ?)",
+            (instructor_id, "Data Structures and Algorithms", "CS310"),
+        ).lastrowid
         swe202_id = connection.execute(
             "INSERT INTO courses (instructor_id, name, code) VALUES (?, ?, ?)",
             (instructor_id, "Simulated Student Two Course", "SWE202"),
@@ -89,6 +94,11 @@ def seed_database(database_path):
                 "INSERT INTO enrollments "
                 "(student_id, course_id, enrollment_date) VALUES (?, ?, ?)",
                 (student_id, swe201_id, today.isoformat()),
+            )
+            connection.execute(
+                "INSERT INTO enrollments "
+                "(student_id, course_id, enrollment_date) VALUES (?, ?, ?)",
+                (student_id, cs310_id, today.isoformat()),
             )
         connection.execute(
             "INSERT INTO enrollments "
@@ -120,7 +130,7 @@ def seed_database(database_path):
                 student1_id,
                 swe301_id,
                 "DEMO: SWE301 Sprint Review",
-                (today + timedelta(days=7)).isoformat(),
+                (today + timedelta(days=8)).isoformat(),
                 6.0,
             ),
         )
@@ -142,6 +152,20 @@ def seed_database(database_path):
             """
             INSERT INTO tasks
                 (student_id, course_id, title, due_date, estimated_hours, priority)
+            VALUES (?, ?, ?, ?, ?, 'medium')
+            """,
+            (
+                student1_id,
+                cs310_id,
+                "DEMO: CS310 Data Structures Problem Set",
+                (today + timedelta(days=10)).isoformat(),
+                6.0,
+            ),
+        )
+        connection.execute(
+            """
+            INSERT INTO tasks
+                (student_id, course_id, title, due_date, estimated_hours, priority)
             VALUES (?, ?, ?, ?, ?, 'low')
             """,
             (
@@ -155,6 +179,8 @@ def seed_database(database_path):
         connection.commit()
     finally:
         connection.close()
+
+    StudyPlanService(repository).generate_for_student(student1_id)
 
 
 if __name__ == "__main__":

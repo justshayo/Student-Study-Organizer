@@ -207,7 +207,7 @@ def generate_plan():
 
 @presentation.route("/plans/<int:student_id>")
 def view_plan(student_id):
-    _, student = get_current_student()
+    user, student = get_current_student()
     if student_id != student["id"]:
         abort(404)
     plan_data = repository().get_study_plan(
@@ -218,7 +218,7 @@ def view_plan(student_id):
         abort(404)
     return render_template(
         "plan.html",
-        user=student,
+        user=user,
         plan=plan_data[0],
         sessions=plan_data[1],
     )

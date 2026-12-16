@@ -10,23 +10,31 @@
 </head>
 <body class="bg-light">
     <header>
-        <nav class="navbar navbar-dark bg-primary" aria-label="Main navigation">
-            <div class="container">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary" aria-label="Main navigation">
+            <div class="container py-1">
                 <a class="navbar-brand" href="{{ url_for('presentation.dashboard') if session.get('user_id') else url_for('presentation.login') }}">
                     Student Study Organizer
                 </a>
                 {% if session.get('user_id') %}
-                    <a class="btn btn-outline-light" href="{{ url_for('presentation.logout') }}">Logout</a>
+                    <div class="d-flex align-items-center gap-3">
+                        {% if user is defined %}
+                            <span class="navbar-text text-white">{{ user.name }}</span>
+                        {% endif %}
+                        <a class="btn btn-outline-light btn-sm" href="{{ url_for('presentation.logout') }}">Logout</a>
+                    </div>
                 {% endif %}
             </div>
         </nav>
     </header>
 
-    <main class="container py-4">
-        <div class="alert alert-secondary" role="note">
-            <strong>SIMULATED DEMONSTRATION DATA</strong> — this prototype uses demo accounts and sample academic tasks only.
+    <div class="container pt-3">
+        <div class="alert alert-info demo-banner py-2 mb-0" role="note">
+            <strong>SIMULATED DEMONSTRATION DATA</strong>
+            <span class="ms-1">This prototype uses demo accounts and sample academic tasks only.</span>
         </div>
+    </div>
 
+    <main class="container py-4">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 <div aria-live="polite">
